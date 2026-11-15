@@ -44,23 +44,95 @@ class ASFEFusion(nn.Module):
         # Conv 1x1
         self.outlayer = nn.Conv2d(16, 1, 1)
 
-    def forward(self, img1, img2):
+    
+    def forward(self, img1, img2, return_features=False):
+
         x1, x2, x3, x4 = self.encoder(img1)
         y1, y2, y3, y4 = self.encoder(img2)
 
-        z1 = self.fusionnet1(x1, y1)
-        z2 = self.fusionnet2(x2, y2)
-        z3 = self.fusionnet3(x3, y3)
-        z4 = self.fusionnet4(x4, y4)
+        
+        f1 = self.fusionnet1(
+            x1, y1, return_components=return_features
+        )
 
+        f2 = self.fusionnet2(
+            x2, y2, return_components=return_features
+        )
+
+        f3 = self.fusionnet3(
+            x3, y3, return_components=return_features
+        )
+
+        f4 = self.fusionnet4(
+            x4, y4, return_components=return_features
+        )
+
+        if return_features:
+
+            z1 = f1["fused"]
+            z2 = f2["fused"]
+            z3 = f3["fused"]
+            z4 = f4["fused"]
+
+        else:
+
+            z1, z2, z3, z4 = f1, f2, f3, f4
+
+    
         out4 = self.conv_up4(z4)
-        out3 = self.conv_up3(torch.cat((out4, z3), dim=1))
-        out2 = self.conv_up2(torch.cat((out3, z2), dim=1))
-        out1 = self.conv_up1(torch.cat((out2, z1), dim=1))
+        out3 = self.conv_up3(
+            torch.cat((out4, z3), dim=1))
+        out2 = self.conv_up2(
+            torch.cat((out3, z2), dim=1)
+        )
+        out1 = self.conv_up1(
+            torch.cat((out2, z1), dim=1)
+        )
 
         img_fusion = self.outlayer(out1)
 
-        return img_fusion
+    
+        if not return_features:
+            return img_fusion
+
+  
+        return {
+
+            "fused_image": img_fusion,
+            "modality_1": (x1, x2, x3, x4),
+            "modality_2": (y1, y2, y3, y4),
+            "spatial": (
+                f1["spatial"],
+                f2["spatial"],
+                f3["spatial"],
+                f4["spatial"]
+            ),
+
+            "frequency": (
+                f1["frequency"],
+                f2["frequency"],
+                f3["frequency"],
+                f4["frequency"]
+            ),
+
+            "frequency_modality_1": (
+                f1["frequency_modality_1"],
+                f2["frequency_modality_1"],
+                f3["frequency_modality_1"],
+                f4["frequency_modality_1"]
+            ),
+
+            "frequency_modality_2": (
+                f1["frequency_modality_2"],
+                f2["frequency_modality_2"],
+                f3["frequency_modality_2"],
+                f4["frequency_modality_2"]
+            ),
+
+            "fused_scales": (z1, z2, z3, z4)
+
+        }
+
 
 
 class FusionModule(nn.Module):
@@ -77,16 +149,41 @@ class FusionModule(nn.Module):
                                          attn_drop=attn_drop)
         self.SFEFusion = SpaFreExpFusion(dim=channels * 2)
 
-    def forward(self, img1, img2):
+    
+    def forward(self, img1, img2, return_components=False):
+
         x = img1
         y = img2
+        # Frequency expert
         y_f = self.AFFusion1(y)
         x_f = self.AFFusion2(x)
-        feature_y = x_f + y_f
-        feature_x = self.CASFusion(x, y)
-        z = self.SFEFusion(torch.cat([feature_x, feature_y], dim=1))
 
-        return z
+        feature_frequency = x_f + y_f
+
+        # Spatial expert
+        feature_spatial = self.CASFusion(x, y)
+
+        # Spatial-frequency expert aggregation
+        feature_fused = self.SFEFusion(
+            torch.cat(
+                [feature_spatial, feature_frequency],
+                dim=1
+            )
+        )
+
+        # Original behaviour: return only fused features
+        if not return_components:
+            return feature_fused
+
+        # Research mode: expose all intermediate features
+        return {
+            "spatial": feature_spatial,
+            "frequency": feature_frequency,
+            "frequency_modality_1": x_f,
+            "frequency_modality_2": y_f,
+            "fused": feature_fused
+        }
+
 
 
 class Conv_decoder(nn.Module):
