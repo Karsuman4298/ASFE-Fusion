@@ -1,145 +1,374 @@
+
 import os
-import sys
-import torch
-import argparse
-import numpy as np
-import matplotlib.pyplot as plt
-import cv2
 import random
-import warnings
-from tqdm import trange, tqdm
+
+import numpy as np
+import torch
 import torch.utils.data as data
 import torchvision.transforms as transforms
-# from loss import grad_loss, ints_loss
+import matplotlib.pyplot as plt
+
+from tqdm import tqdm
+
 from lossfn_asfe import compute_loss
 from dataloader_HMIF import TrainData
 from args_setting import args
-
-# from net_DFTv2P_fusion_strategy import net_pyramid as net
 from network import ASFEFusion
 
-# from FourierBranch_ab import net_pyramid as net
-
-
-warnings.filterwarnings("ignore")
-
-
 def setup_seed(seed=3407):
-    torch.manual_seed(seed)
-    torch.cuda.manual_seed_all(seed)
-    np.random.seed(seed)
-    random.seed(seed)
-    torch.backends.cudnn.deterministic = True
 
+    random.seed(seed)
+    np.random.seed(seed)
+
+    torch.manual_seed(seed)
+
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
+
+
+def get_device():
+
+    device = torch.device(args.DEVICE)
+
+    if device.type == "cuda":
+
+        if not torch.cuda.is_available():
+            raise RuntimeError(
+                "CUDA requested but CUDA is unavailable."
+            )
+
+        if device.index is not None:
+            if device.index >= torch.cuda.device_count():
+                raise RuntimeError(
+                    f"Invalid CUDA device: {device}"
+                )
+
+    return device
+
+
+def load_pretrained_weights(model, checkpoint_path, device):
+
+    checkpoint = torch.load(
+        checkpoint_path,
+        map_location=device
+    )
+
+    if (
+        isinstance(checkpoint, dict)
+        and "model_state_dict" in checkpoint
+    ):
+        state_dict = checkpoint["model_state_dict"]
+    else:
+        state_dict = checkpoint
+
+    model.load_state_dict(state_dict, strict=True)
+
+    print(f"Loaded pretrained weights: {checkpoint_path}")
+
+
+# ---------------------------------------------------------
+# 4. Main training function
+# ---------------------------------------------------------
 
 def Mytrain(model_pretrain=None):
-    # 设置随机数种子
+
     setup_seed()
-    model_path = './modelsave/' + args.task + '/'
+
+    device = get_device()
+
+    # Directories
+    model_path = os.path.join(
+        "./modelsave",
+        args.task
+    )
+
+    temp_dir = os.path.join(
+        "./temp",
+        args.task
+    )
+
     os.makedirs(model_path, exist_ok=True)
-    # os.makedirs('./modelsave')
-
-    lr = args.lr
-
-    # device handling
-    if args.DEVICE == 'cpu':
-        device = 'cpu'
-    else:
-        device = args.DEVICE
-        # os.environ['CUDA_VISIBLE_DEVICES'] = args.gpu
-
-    # prepare model folder
-    temp_dir = './temp/' + args.task
     os.makedirs(temp_dir, exist_ok=True)
 
-    transform = transforms.Compose([transforms.ToTensor()])
+    # -----------------------------------------------------
+    # Dataset
+    # -----------------------------------------------------
 
-    train_set = TrainData(transform=transform)
-    train_loader = data.DataLoader(train_set,
-                                   batch_size=args.batch_size,
-                                   shuffle=True,
-                                   drop_last=True,
-                                   num_workers=1,
-                                   pin_memory=True)
-    # model = net(img_size=args.imgsize, dim=256)
-    # print('train datasets lenth:', len(train_loader))
-    model = ASFEFusion()
+    transform = transforms.Compose([
+        transforms.ToTensor()
+    ])
+
+    train_set = TrainData(
+        transform=transform
+    )
+
+    train_loader = data.DataLoader(
+        train_set,
+        batch_size=args.batch_size,
+        shuffle=True,
+        drop_last=True,
+        num_workers=1,
+        pin_memory=(device.type == "cuda")
+    )
+
+    if len(train_loader) == 0:
+        raise RuntimeError(
+            "Training DataLoader is empty. "
+            "Check dataset size and batch_size."
+        )
+
+    print("Training samples:", len(train_set))
+    print("Training batches:", len(train_loader))
+    print("Device:", device)
+
+    # -----------------------------------------------------
+    # Model
+    # -----------------------------------------------------
+
+    model = ASFEFusion().to(device)
+
     if model_pretrain is not None:
-        model.load_state_dict(torch.load(model_pretrain, map_location=args.DEVICE))
+        load_pretrained_weights(
+            model,
+            model_pretrain,
+            device
+        )
 
-    # prepare the model for training and send to device
-    model.to(device)
-    model.train()
+    # -----------------------------------------------------
+    # IMPORTANT: Initialize optimizer only ONCE
+    # -----------------------------------------------------
 
-    loss_plt = []
-    for epoch in range(0, args.epoch):
-        loss_mean = []
-        for idx, datas in enumerate(tqdm(train_loader, desc='[Epoch--%d]' % (epoch + 1))):
-            # for idx, datas in tqdm(train_loader):
+    optimizer = torch.optim.AdamW(
+        model.parameters(),
+        lr=args.lr
+    )
 
-            # print(len(data))
-            img1, img2 = datas
-            # 训练模型
-            model, img_fusion, loss_per_img = train(model, img1, img2, lr, device)
-            loss_mean.append(loss_per_img)
+    # Loss logging
+    loss_history = []
 
-        # print loss
-        sum_list = 0
-        for item in loss_mean:
-            sum_list += item
-        sum_per_epoch = sum_list / len(loss_mean)
-        print('\tLoss:%.5f' % sum_per_epoch)
-        loss_plt.append(sum_per_epoch.detach().cpu().numpy())
+    loss_log_path = os.path.join(
+        temp_dir,
+        "temp_loss.txt"
+    )
 
-        # save info to txt file
-        strain_path = temp_dir + '/temp_loss.txt'
-        Loss_file = 'Epoch--' + str(epoch + 1) + '\t' + 'Loss:' + str(sum_per_epoch.detach().cpu().numpy())
-        with open(strain_path, 'a') as f:
-            f.write(Loss_file + '\r\n')
+    # Periodic checkpoint interval
+    save_interval = 200
 
-        # save model
-        if (epoch + 1) % 2000 == 0 or epoch + 1 == args.epoch:
-            torch.save(model.state_dict(), model_path + str(epoch + 1) + '_' + 'ASFEFusion.pth')
-            print('model save in %s' % './modelsave/' + args.task)
+    # -----------------------------------------------------
+    # Training
+    # -----------------------------------------------------
 
-    # 输出损失函数曲线
-    plt.figure()
-    x = range(0, args.epoch)  # x和y的维度要一样
-    y = loss_plt
-    plt.plot(x, y, 'r-')  # 设置输出样式
-    plt.ylabel('loss')
-    plt.xlabel('epoch')
-    plt.savefig(model_path + '/loss.png')  # 保存训练损失曲线图片
-    plt.show()  # 显示曲线
+    with open(loss_log_path, "w") as log_file:
+
+        for epoch in range(args.epoch):
+
+            model.train()
+
+            running_loss = 0.0
+            processed_samples = 0
+
+            progress = tqdm(
+                train_loader,
+                desc=f"Epoch [{epoch + 1}/{args.epoch}]"
+            )
+
+            for batch_idx, datas in enumerate(progress):
+
+                img1, img2 = datas
+
+                # Move inputs to device
+                img1 = img1.to(
+                    device,
+                    non_blocking=True
+                ).float()
+
+                img2 = img2.to(
+                    device,
+                    non_blocking=True
+                ).float()
+
+                # Inspect input range once
+                if epoch == 0 and batch_idx == 0:
+
+                    print("\nInput inspection")
+
+                    print(
+                        "Modality 1:",
+                        img1.shape,
+                        img1.dtype,
+                        img1.min().item(),
+                        img1.max().item()
+                    )
+
+                    print(
+                        "Modality 2:",
+                        img2.shape,
+                        img2.dtype,
+                        img2.min().item(),
+                        img2.max().item()
+                    )
+
+                if not torch.isfinite(img1).all():
+                    raise ValueError(
+                        "Non-finite values in modality 1"
+                    )
+
+                if not torch.isfinite(img2).all():
+                    raise ValueError(
+                        "Non-finite values in modality 2"
+                    )
+
+                # -------------------------------------------------
+                # Forward + backward + optimizer update
+                # -------------------------------------------------
+
+                optimizer.zero_grad(set_to_none=True)
+
+                img_fusion = model(img1, img2)
+
+                img_cat = torch.cat(
+                    [img1, img2],
+                    dim=1
+                )
+
+                loss_total = compute_loss(
+                    img_fusion,
+                    img_cat,
+                    img1,
+                    img2
+                )
+
+                if not torch.isfinite(loss_total):
+                    raise RuntimeError(
+                        f"Invalid loss at epoch {epoch + 1}, "
+                        f"batch {batch_idx}"
+                    )
+
+                loss_total.backward()
+
+                optimizer.step()
+
+                # -------------------------------------------------
+                # Logging
+                # -------------------------------------------------
+
+                batch_size = img1.size(0)
+
+                loss_value = loss_total.detach().item()
+
+                running_loss += loss_value * batch_size
+                processed_samples += batch_size
+
+                progress.set_postfix(
+                    loss=f"{loss_value:.5f}"
+                )
+
+            # -----------------------------------------------------
+            # Epoch average loss
+            # -----------------------------------------------------
+
+            epoch_loss = (
+                running_loss / processed_samples
+            )
+
+            loss_history.append(epoch_loss)
+
+            print(
+                f"Epoch [{epoch + 1}/{args.epoch}] "
+                f"Loss: {epoch_loss:.6f}"
+            )
+
+            log_file.write(
+                f"Epoch: {epoch + 1}\t"
+                f"Loss: {epoch_loss:.6f}\n"
+            )
+
+            log_file.flush()
+
+            # -----------------------------------------------------
+            # Periodic checkpoint
+            # -----------------------------------------------------
+
+            if (
+                (epoch + 1) % save_interval == 0
+                or epoch + 1 == args.epoch
+            ):
+
+                checkpoint = {
+                    "epoch": epoch + 1,
+
+                    "model_state_dict": model.state_dict(),
+
+                    "optimizer_state_dict": optimizer.state_dict(),
+
+                    "loss": epoch_loss,
+
+                    "config": {
+                        "lr": args.lr,
+                        "batch_size": args.batch_size,
+                        "epochs": args.epoch
+                    }
+                }
+
+                checkpoint_path = os.path.join(
+                    model_path,
+                    f"epoch_{epoch + 1}_ASFEFusion_checkpoint.pth"
+                )
+
+                torch.save(
+                    checkpoint,
+                    checkpoint_path
+                )
+
+                print(
+                    f"Checkpoint saved: {checkpoint_path}"
+                )
+
+    # ---------------------------------------------------------
+    # Save final compatible model weights
+    # ---------------------------------------------------------
+
+    weights_path = os.path.join(
+        model_path,
+        "ASFEFusion_latest_weights.pth"
+    )
+
+    torch.save(
+        model.state_dict(),
+        weights_path
+    )
+
+    print("Final model weights:", weights_path)
+
+    plt.figure(figsize=(8, 5))
+    plt.plot(
+        range(1, len(loss_history) + 1),
+        loss_history,
+        label="Training Loss"
+    )
+
+    plt.xlabel("Epoch")
+    plt.ylabel("Loss")
+    plt.title("ASFE-Fusion Training Loss")
+
+    plt.legend()
+    plt.grid(alpha=0.3)
+
+    plt.tight_layout()
+
+    plt.savefig(
+        os.path.join(model_path, "loss.png"),
+        dpi=300
+    )
+
+    plt.close()
+
+    return model
 
 
-def train(model, img1, img2, lr, device):
-    model.to(device)
-    model.train()
+if __name__ == "__main__":
 
-    img1 = img1.to(device)
-    img2 = img2.to(device)
-
-    opt = torch.optim.AdamW(model.parameters(), lr)
-
-    img1 = (img1 - img1.min()) / (img1.max() - img1.min())
-    img2 = (img2 - img2.min()) / (img2.max() - img2.min())
-
-    img_fusion = model(img1, img2)
-    # img_fusion = img_fusion.cpu()
-    img_fusion = img_fusion.to(device)
-
-    img_cat = torch.cat([img1, img2], dim=1)
-    # loss_total = compute_loss(img_fusion, img_cat, img_s, img_f)
-    loss_total = compute_loss(img_fusion, img_cat, img1, img2)
-    # loss_total = torch.from_numpy(loss_total.numpy())
-
-    opt.zero_grad()
-    loss_total.backward()
-    opt.step()
-
-    return model, img_fusion, loss_total
-
-
-if __name__ == '__main__':
     Mytrain(model_pretrain=None)

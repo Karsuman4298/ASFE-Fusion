@@ -37,8 +37,7 @@ def Mytest(model_test=None, img_save_dir=None):
 
     transform = transforms.Compose([transforms.ToTensor()])
     test_set = TestData(transform)
-    test_loader = data.DataLoader(test_set, batch_size=1, shuffle=False,
-                                  num_workers=1, pin_memory=False)
+    test_loader = data.DataLoader(test_set, batch_size=1, shuffle=False, num_workers=1, pin_memory=False)
     with torch.no_grad():
         if 'CT' in args.task and 'SPECT' not in args.task:
             for batch, [img_name, img1, img2] in enumerate(test_loader):  # CT-MRI Fusion
@@ -52,10 +51,9 @@ def Mytest(model_test=None, img_save_dir=None):
         else:
             for batch, [img_name, img1_Y, img2, img1_CrCb] in enumerate(test_loader):  # PET/SPECT-MRI Fusion
                 print("test for image %s" % img_name[0])
-
                 img1_Y = img1_Y.to(DEVICE)
+                
                 img2 = img2.to(DEVICE)
-
                 fused_img_Y = net(img1_Y, img2)
 
                 fused_img_Y = (fused_img_Y - fused_img_Y.min()) / (fused_img_Y.max() - fused_img_Y.min()) * 255.
