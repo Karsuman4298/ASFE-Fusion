@@ -35,7 +35,7 @@ The opposite-modality identity controls were at AUC 0.5 (CT task: MRI identity; 
 
 ## Seven-method conventional comparisons
 
-The seven methods are ASFE, pixel average, pixel maximum, local-contrast-weighted pixel fusion, gradient winner-take-pixel, CT identity, and MRI identity. These are **mathematical/control baselines**, not independently trained neural fusion architectures. Local contrast uses 9×9 local standard deviations as weights; gradient winner selects the source with larger 3×3 Sobel magnitude at each pixel. Metrics are recomputed for each included modified output in `recomputed/per_output_metrics.csv`.
+The seven methods are ASFE, pixel average, pixel maximum, local-contrast-weighted pixel fusion, gradient winner-take-pixel, CT identity, and MRI identity. These are **mathematical/control baselines**, not independently trained neural fusion architectures. Local contrast uses 9×9 local standard deviations as weights; gradient winner selects the source with larger 3×3 Sobel magnitude at each pixel. Metrics are recomputed for each included modified output and once per original image pair in `recomputed/per_output_metrics.csv` (3,066 method/region rows).
 
 Across intervention outputs, full-image mean CC (CT/MRI) was ASFE `.8876/.7742`, average `.8853/.7781`, maximum `.9011/.6706`, local contrast `.8558/.7337`, gradient winner `.6226/.7484`. In the intervention ROI, mean SSIM to CT/MRI was ASFE `.5636/.6864`, average `.5630/.6934`, maximum `.5179/.6525`, local contrast `.4359/.7505`, gradient winner `.2075/.4642`. These results vary by reference and region; no baseline uniformly dominates.
 

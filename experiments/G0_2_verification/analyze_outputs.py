@@ -96,6 +96,23 @@ def main():
             for region,sel in [('full',np.ones(roi.shape,bool)),('foreground_proxy',fg),('signal_roi',roi)]:
                 rows.append(metric_row(r['pair'],t,name,img,ct,mri,roi,fg,region,sel))
         avg=mets['average']; residuals.append((float(r['signal_transfer_ratio']),t,asfe-avg))
+    # Also record one unmodified baseline metric row set per selected pair.
+    seen=set()
+    for r in trials:
+        cid=Path(r['pair']).stem
+        if cid in seen: continue
+        seen.add(cid)
+        ct=load(a.input/'original/CT'/f'{cid}.npy');mri=load(a.input/'original/MRI'/f'{cid}.npy')
+        base=a.input/'trials'/r['trial'];g=load(base/'mask.npy');roi=g>=np.exp(-.5)
+        fg=(ct>.02)|(mri>.02)
+        mets=methods(ct,mri);mets['ASFE']=load(a.input/'original/fused_raw'/f'{cid}.npy')
+        for name,img in mets.items():
+            for region,sel in [('full',np.ones(roi.shape,bool)),('foreground_proxy',fg),('signal_roi',roi)]:
+                row=metric_row(r['pair'],'original',name,img,ct,mri,roi,fg,region,sel)
+                row['output_condition']='original'
+                rows.append(row)
+    for row in rows:
+        row.setdefault('output_condition','modified')
     with (a.output/'per_output_metrics.csv').open('w',newline='') as f:
         w=csv.DictWriter(f,fieldnames=rows[0].keys());w.writeheader();w.writerows(rows)
     residuals.sort(key=lambda x:x[0]);
