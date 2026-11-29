@@ -1,0 +1,28 @@
+{
+  "analysis": "G0.2 Fusion Evidence Suppression and Averaging-Bias Verification",
+  "input_archive": "G0_preliminary_observability_output.zip",
+  "input_archive_sha256": "baf9686fcafb5c6e0100fa0bf12496b5ba0b484f3485a4d39b8e2fc815a90c7e",
+  "checkpoint_sha256": "5ad223537b06471b18c05b2933759f208b828d1226d7b4a6f28860542626f9f2",
+  "included_interventions": 134,
+  "excluded_clipping_trials": 58,
+  "pairs": 12,
+  "case_identifiers": "unverified; exploratory only",
+  "methods": [
+    "ASFE",
+    "pixel_average",
+    "pixel_maximum",
+    "local_contrast_weighted_9x9_std",
+    "gradient_winner_sobel3",
+    "identity_CT",
+    "identity_MRI"
+  ],
+  "foreground": "original CT>0.02 OR MRI>0.02; proxy only, not anatomy segmentation",
+  "matched_filter": "fixed Gaussian known-location template, Gaussian high-pass sigma 4 px, polarity corrected; per-image present/absent scores; no counterfactual maps",
+  "fpr_operating_points": [
+    0.01,
+    0.05,
+    0.1
+  ],
+  "cho": "not performed; no verified independent case fitting split",
+  "statistics": "descriptive only; no patient-level inferential estimates"
+}
