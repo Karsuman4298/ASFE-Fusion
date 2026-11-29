@@ -1,0 +1,11 @@
+{
+  "target": "source-detected at source absent-score FPR threshold, ASFE missed at ASFE absent-score FPR threshold",
+  "fpr": 0.05,
+  "grid": [
+    16,
+    16
+  ],
+  "thresholds_fit_on": "same pilot; exploratory",
+  "unobserved": "valid_mask=false, excluded from loss",
+  "case_identifiers": "unverified"
+}

@@ -1,0 +1,24 @@
+{
+  "AUPRC": null,
+  "recall_at_0.5": 1.0,
+  "n_valid_regions": 9,
+  "positive_regions": 9,
+  "negative_regions": 0,
+  "train_images": [
+    "16014",
+    "16015",
+    "21014",
+    "28011",
+    "33013",
+    "34008",
+    "41012",
+    "41015"
+  ],
+  "validation_images": [
+    "16010",
+    "16012",
+    "2010",
+    "41010"
+  ],
+  "interpretation": "exploratory image-disjoint only; not patient-disjoint; AUPRC unavailable for single-class validation targets"
+}
