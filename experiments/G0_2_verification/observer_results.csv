@@ -1,0 +1,7 @@
+modality,method,auc,detectability_index,sensitivity_at_fpr_0_05,sensitivity_at_fpr_0_10,n_present,n_absent,status,reason
+CT,source,,,,,,,aggregate_only,User-supplied AUC; score-level ROC data unavailable
+CT,ASFE,0.691406,,,,,,aggregate_only,User-supplied AUC; score-level ROC data unavailable
+CT,pixel_average,0.691406,,,,,,aggregate_only,User-supplied AUC; score-level ROC data unavailable
+MRI,source,0.720408,,,,,,aggregate_only,User-supplied AUC; score-level ROC data unavailable
+MRI,ASFE,0.682041,,,,,,aggregate_only,User-supplied AUC; score-level ROC data unavailable
+MRI,pixel_average,0.683673,,,,,,aggregate_only,User-supplied AUC; score-level ROC data unavailable

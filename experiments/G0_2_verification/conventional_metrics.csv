@@ -1,0 +1,2 @@
+pair,trial,output_type,reference_ct,reference_mri,region,entropy_bits,mutual_information_ct_bits,mutual_information_mri_bits,cc_ct,cc_mri,fmi,psnr_ct_db,psnr_mri_db,ssim_ct,ssim_mri,gradient_metric,status,reason
+,,,,,,NaN,NaN,NaN,NaN,NaN,NaN,NaN,NaN,NaN,NaN,NaN,blocked,Per-image G0 arrays and intervention table are not present in this checkout
