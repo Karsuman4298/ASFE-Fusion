@@ -18,6 +18,7 @@ import math
 import platform
 import random
 import sys
+import warnings
 from pathlib import Path
 
 import cv2
@@ -282,9 +283,17 @@ def run_experiment(args, out: Path, selected: list[str], device: torch.device) -
 
 def device_for(requested: str) -> torch.device:
     if requested != "auto":
-        return torch.device(requested)
+        device = torch.device(requested)
+        if device.type == "cuda":
+            torch.cuda.init()
+        return device
     if torch.cuda.is_available():
-        return torch.device("cuda")
+        try:
+            # is_available() may be true even when lazy CUDA initialization fails.
+            torch.cuda.init()
+            return torch.device("cuda")
+        except Exception as exc:
+            warnings.warn(f"CUDA initialization failed ({exc}); falling back to CPU.", RuntimeWarning)
     if hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
         return torch.device("mps")
     return torch.device("cpu")
@@ -299,6 +308,7 @@ def main() -> int:
     args = ap.parse_args()
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=True)
+    device = device_for(args.device)
 
     split_rows, selected, pair_rows = [], [], []
     for split in ("train", "test"):
@@ -347,7 +357,7 @@ def main() -> int:
         "checkpoint_path": str(checkpoint) if checkpoint else None,
         "checkpoint_present": cp_exists,
         "checkpoint_sha256": digest(checkpoint) if cp_exists else None,
-        "device_requested": args.device, "device_available": str(device_for(args.device)),
+        "device_requested": args.device, "device_selected": str(device),
         "host": platform.platform(), "python": sys.version,
         "preprocessing": "grayscale OpenCV read, 256x256 uint8, divide by 255 (PyTorch ToTensor equivalent); no resize or intensity normalization",
         "stock_test_behavior": "fused output independently min-max scaled per image to 0..255 for PNG display",
@@ -371,7 +381,6 @@ def main() -> int:
         )
         print(f"Audit saved to {out}; model experiment blocked because checkpoint is missing.")
         return 2
-    device = device_for(args.device)
     try:
         rows, observer_rows = run_experiment(args, out, selected, device)
     except Exception as exc:
