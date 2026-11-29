@@ -1,9 +1,9 @@
 artifact_class,available_in_local_checkout,status,needed_for
 ASFE checkpoint,no,blocked,strict key/value and provenance verification
-G0 experiment.csv,no,blocked,per-intervention stratification and complete outcomes
-G0 observer_scores.csv,no,blocked,ROC/d-prime/sensitivity recalculation
-G0 raw source/fused NPY arrays,no,blocked,comparators, metrics, anatomy masks, and residual/response maps
-G0 trial masks and metadata,no,blocked,response-to-average and clipping analyses
+G0 experiment.csv,yes,available,per-intervention stratification and complete outcomes
+G0 observer_scores.csv,yes,available,ROC/d-prime/sensitivity recalculation
+G0 raw source/fused NPY arrays,yes,available,comparators, metrics, anatomy masks, and residual/response maps
+G0 trial masks and metadata,yes,available,response-to-average and clipping analyses
 G0 output audit.json,yes,local audit only,run provenance; reports checkpoint absent in local run
 Dataset CT-MRI PNGs,yes,available,filename inventory and pixel-level pair audit
 Independent case mapping,no,blocked,case-disjoint observer fitting and patient-level inference
