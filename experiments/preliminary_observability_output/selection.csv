@@ -1,13 +1,13 @@
 selection_seed,selection_rule,index,pair
-2701,"first 12 exact-basename test pairs in lexical order (deterministic, no outcome-based choice)",0,16009.png
-2701,"first 12 exact-basename test pairs in lexical order (deterministic, no outcome-based choice)",1,16010.png
-2701,"first 12 exact-basename test pairs in lexical order (deterministic, no outcome-based choice)",2,16011.png
-2701,"first 12 exact-basename test pairs in lexical order (deterministic, no outcome-based choice)",3,16012.png
-2701,"first 12 exact-basename test pairs in lexical order (deterministic, no outcome-based choice)",4,16013.png
-2701,"first 12 exact-basename test pairs in lexical order (deterministic, no outcome-based choice)",5,16014.png
-2701,"first 12 exact-basename test pairs in lexical order (deterministic, no outcome-based choice)",6,16015.png
-2701,"first 12 exact-basename test pairs in lexical order (deterministic, no outcome-based choice)",7,20013.png
-2701,"first 12 exact-basename test pairs in lexical order (deterministic, no outcome-based choice)",8,2004.png
-2701,"first 12 exact-basename test pairs in lexical order (deterministic, no outcome-based choice)",9,2010.png
-2701,"first 12 exact-basename test pairs in lexical order (deterministic, no outcome-based choice)",10,2013.png
-2701,"first 12 exact-basename test pairs in lexical order (deterministic, no outcome-based choice)",11,21014.png
+2701,12 pairs sampled without replacement from lexically sorted exact-basename test pairs using Python random.Random(seed); no outcome-based choice,0,34008.png
+2701,12 pairs sampled without replacement from lexically sorted exact-basename test pairs using Python random.Random(seed); no outcome-based choice,1,41012.png
+2701,12 pairs sampled without replacement from lexically sorted exact-basename test pairs using Python random.Random(seed); no outcome-based choice,2,16015.png
+2701,12 pairs sampled without replacement from lexically sorted exact-basename test pairs using Python random.Random(seed); no outcome-based choice,3,33013.png
+2701,12 pairs sampled without replacement from lexically sorted exact-basename test pairs using Python random.Random(seed); no outcome-based choice,4,28011.png
+2701,12 pairs sampled without replacement from lexically sorted exact-basename test pairs using Python random.Random(seed); no outcome-based choice,5,2010.png
+2701,12 pairs sampled without replacement from lexically sorted exact-basename test pairs using Python random.Random(seed); no outcome-based choice,6,16010.png
+2701,12 pairs sampled without replacement from lexically sorted exact-basename test pairs using Python random.Random(seed); no outcome-based choice,7,41010.png
+2701,12 pairs sampled without replacement from lexically sorted exact-basename test pairs using Python random.Random(seed); no outcome-based choice,8,16012.png
+2701,12 pairs sampled without replacement from lexically sorted exact-basename test pairs using Python random.Random(seed); no outcome-based choice,9,21014.png
+2701,12 pairs sampled without replacement from lexically sorted exact-basename test pairs using Python random.Random(seed); no outcome-based choice,10,41015.png
+2701,12 pairs sampled without replacement from lexically sorted exact-basename test pairs using Python random.Random(seed); no outcome-based choice,11,16014.png

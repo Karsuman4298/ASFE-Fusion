@@ -102,8 +102,9 @@ python3 experiments/preliminary_observability.py \
 Use `--device cpu`, `--device mps`, or `--device cuda` to select explicitly.
 The default output directory is
 `experiments/preliminary_observability_output/`; pass `--output` to choose
-another location. The pilot selects the first 12 exact-basename pairs in
-lexical order from the existing test split. It records pair and checkpoint
+another location. The pilot draws 12 pairs without replacement from the
+lexically sorted exact-basename matches in the existing test split using seed
+2701. It records pair and checkpoint
 hashes, selected and excluded files, source and fused arrays, display PNGs,
 intervention masks, difference maps, controls, per-trial metrics, observer
 scores, and a report. Outputs are always marked exploratory when independent

@@ -2,7 +2,7 @@
   "project": "ASFE-Fusion CT-MRI preliminary signal observability pilot",
   "seed": 2701,
   "selection_n": 12,
-  "selection_rule": "lexically first 12 exact filename matches in existing test split",
+  "selection_rule": "random.Random(seed).sample over lexically sorted exact filename matches in existing test split",
   "dataset_root": "/Users/sumankar/Desktop/ASFE-Fusion/HMIFDatasets/CT-MRI",
   "independent_case_ids": "not established from repository metadata; classify all findings as exploratory",
   "checkpoint_path": null,

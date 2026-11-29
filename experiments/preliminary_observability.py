@@ -5,7 +5,7 @@ Run from the repository root:
   python experiments/preliminary_observability.py --checkpoint /path/to/ASFE.pth
 
 The script never trains or changes the model. It uses the existing test split,
-selects the first 12 exact filename matches in lexical order, and records every
+draws 12 exact filename matches without replacement using a fixed seed, and records every
 generated or excluded trial. CUDA is optional; CPU and Apple MPS are supported.
 """
 from __future__ import annotations
@@ -324,16 +324,17 @@ def main() -> int:
                               "mri_input_min": float(ma.min()), "mri_input_max": float(ma.max()),
                               "normalization": "uint8/255 via ToTensor; intervention applied after conversion; no post-intervention normalization"})
         if split == "test":
-            selected = exact[:N_PAIRS]
+            # Reproducible random sample across the complete exact-pair list.
+            selected = random.Random(SEED).sample(exact, min(N_PAIRS, len(exact)))
 
     write_csv(out / "split_audit.csv", split_rows)
     write_csv(out / "pair_audit.csv", pair_rows)
     selected_set = set(selected)
     exclusions = [{"split": "test", "pair": name, "status": "not_selected",
-                   "reason": "outside first 12 exact filename matches in lexical order"}
+                   "reason": "not drawn by seeded sample without replacement"}
                   for name in sorted((args.dataset / "test" / "CT").glob("*.png"))
                   if name.name not in selected_set]
-    write_csv(out / "selection.csv", [{"selection_seed": SEED, "selection_rule": "first 12 exact-basename test pairs in lexical order (deterministic, no outcome-based choice)",
+    write_csv(out / "selection.csv", [{"selection_seed": SEED, "selection_rule": "12 pairs sampled without replacement from lexically sorted exact-basename test pairs using Python random.Random(seed); no outcome-based choice",
                                       "index": i, "pair": name} for i, name in enumerate(selected)])
     write_csv(out / "excluded_samples.csv", exclusions)
 
@@ -341,7 +342,7 @@ def main() -> int:
     cp_exists = bool(checkpoint and checkpoint.is_file())
     audit = {
         "project": "ASFE-Fusion CT-MRI preliminary signal observability pilot",
-        "seed": SEED, "selection_n": len(selected), "selection_rule": "lexically first 12 exact filename matches in existing test split",
+        "seed": SEED, "selection_n": len(selected), "selection_rule": "random.Random(seed).sample over lexically sorted exact filename matches in existing test split",
         "dataset_root": str(args.dataset.resolve()), "independent_case_ids": "not established from repository metadata; classify all findings as exploratory",
         "checkpoint_path": str(checkpoint) if checkpoint else None,
         "checkpoint_present": cp_exists,
@@ -360,7 +361,7 @@ def main() -> int:
         (out / "REPORT.md").write_text(
             "# Preliminary observability pilot: audit and execution status\n\n"
             "## Findings from repository inspection\n\n"
-            f"- Existing split audit and exact-name pairing are recorded in `split_audit.csv` and `pair_audit.csv`; selected test pairs are listed in `selection.csv` (n={len(selected)}).\n"
+            f"- Existing split audit and exact-name pairing are recorded in `split_audit.csv` and `pair_audit.csv`; selected test pairs are listed in `selection.csv` (n={len(selected)}), sampled without replacement using seed {SEED}.\n"
             "- The stock loader sorts each modality directory separately and pairs by index. This pilot uses exact basename matches and records unmatched names.\n"
             "- Inputs are 256×256 grayscale PNGs. The stock test transform is `ToTensor`, hence uint8/255 without per-image min–max normalization. The stock test script min–max rescales each fused image for display, so those PNG values are unsuitable for quantitative transfer measurements.\n"
             "- No checkpoint file is present under `modelsave` or elsewhere in the repository. Only `modelsave/CT-MRI/loss.png` is present.\n"
@@ -415,7 +416,7 @@ def main() -> int:
     (out / "REPORT.md").write_text(
         "# Preliminary observability pilot: findings\n\n"
         "## Scope and audit\n\n"
-        f"Frozen checkpoint SHA-256: `{audit['checkpoint_sha256']}`. Inference device: `{device}`. Selected {len(selected)} exact-basename test pairs by lexical order. "
+        f"Frozen checkpoint SHA-256: `{audit['checkpoint_sha256']}`. Inference device: `{device}`. Selected {len(selected)} exact-basename test pairs by seeded sampling. "
         "No independent case identifiers are established, so all results are exploratory.\n\n"
         "Inputs use grayscale PNG values divided by 255, matching `ToTensor`; interventions are additive and are excluded if they would clip. "
         "No post-intervention normalization is applied. ASFE architecture and weights are unchanged.\n\n"
