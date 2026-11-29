@@ -86,6 +86,34 @@ and the results is available in ``'./result/'``.
 
 ## ASFE-Fusion
 
+### Frozen-checkpoint signal observability pilot
+
+`experiments/preliminary_observability.py` runs a deterministic synthetic-signal
+pilot using the existing CT-MRI test split and a supplied ASFE checkpoint. It
+does not train the network or change its architecture. On a remote server, run
+from the repository root with the existing checkpoint path:
+
+```bash
+python3 experiments/preliminary_observability.py \
+  --checkpoint /path/to/existing/CT-MRI-checkpoint.pth \
+  --device auto
+```
+
+Use `--device cpu`, `--device mps`, or `--device cuda` to select explicitly.
+The default output directory is
+`experiments/preliminary_observability_output/`; pass `--output` to choose
+another location. The pilot selects the first 12 exact-basename pairs in
+lexical order from the existing test split. It records pair and checkpoint
+hashes, selected and excluded files, source and fused arrays, display PNGs,
+intervention masks, difference maps, controls, per-trial metrics, observer
+scores, and a report. Outputs are always marked exploratory when independent
+case identifiers cannot be established.
+
+Signal amplitudes are applied after uint8/255 conversion, without subsequent
+normalization. Trials that would clip are recorded as excluded. Raw quantitative
+arrays are saved as NPY; PNG renderings of fused outputs and difference maps
+are display-scaled and should not be used for quantitative measurements.
+
 ### Illustration of our ASFE-Fusion model.
 
 <img src="image//Framework.jpg" width="90%" align=center />

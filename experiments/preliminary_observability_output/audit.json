@@ -1,0 +1,20 @@
+{
+  "project": "ASFE-Fusion CT-MRI preliminary signal observability pilot",
+  "seed": 2701,
+  "selection_n": 12,
+  "selection_rule": "lexically first 12 exact filename matches in existing test split",
+  "dataset_root": "/Users/sumankar/Desktop/ASFE-Fusion/HMIFDatasets/CT-MRI",
+  "independent_case_ids": "not established from repository metadata; classify all findings as exploratory",
+  "checkpoint_path": null,
+  "checkpoint_present": false,
+  "checkpoint_sha256": null,
+  "device_requested": "cpu",
+  "device_available": "cpu",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "python": "3.9.6 (default, Aug 25 2026, 21:26:21) \n[Clang 21.0.0 (clang-2100.3.34.2)]",
+  "preprocessing": "grayscale OpenCV read, 256x256 uint8, divide by 255 (PyTorch ToTensor equivalent); no resize or intensity normalization",
+  "stock_test_behavior": "fused output independently min-max scaled per image to 0..255 for PNG display",
+  "status": "blocked_no_checkpoint",
+  "blocker": "No trained checkpoint is present in this repository; pass the existing checkpoint path with --checkpoint.",
+  "note": "This script does not train or alter ASFE. Synthetic findings cannot establish clinical lesion suppression or safety."
+}

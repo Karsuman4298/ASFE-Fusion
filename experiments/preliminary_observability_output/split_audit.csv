@@ -1,0 +1,3 @@
+split,ct_count,mri_count,exact_filename_pairs,ct_only,mri_only,pair_rule
+train,160,160,160,,,exact basename match; stock loader instead sorts and indexes
+test,24,24,24,,,exact basename match; stock loader instead sorts and indexes
