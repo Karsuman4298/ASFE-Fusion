@@ -170,7 +170,7 @@ def run_experiment(args, out: Path, selected: list[str], device: torch.device) -
     rows, observer_rows, excluded_trials = [], [], []
     original_scores = {name: {"CT": [], "MRI": [], "average": [], "identity_CT": [], "identity_MRI": []}
                        for name in selected}
-    present_scores = {k: [] for k in ("CT", "MRI", "average", "identity_CT", "identity_MRI")}
+    present_scores = {k: [] for k in ("fusion", "average", "identity_CT", "identity_MRI")}
     absent_scores = {k: [] for k in present_scores}
 
     for case_i, name in enumerate(selected):
