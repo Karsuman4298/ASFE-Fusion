@@ -1,0 +1,7 @@
+numpy
+opencv-python
+# Install a PyTorch build matched to the target CUDA driver using the official
+# PyTorch selector; do not pin a CUDA wheel incompatible with the server driver.
+timm
+einops
+antialiased-cnns

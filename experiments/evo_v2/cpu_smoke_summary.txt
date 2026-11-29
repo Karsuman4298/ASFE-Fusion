@@ -1,0 +1,1 @@
+CPU smoke test executed on local pilot pair 16010. One valid Gaussian intervention was processed. Strict state_dict load accepted 380 keys. The output files remain in the temporary smoke directory and are not bundled. This is software smoke evidence only, not observer performance evidence.
