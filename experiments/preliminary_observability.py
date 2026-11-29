@@ -110,8 +110,8 @@ def mutual_information(a: np.ndarray, b: np.ndarray) -> float:
     pxy = joint / max(joint.sum(), 1)
     px, py = pxy.sum(1, keepdims=True), pxy.sum(0, keepdims=True)
     nz = pxy > 0
-    denom = px @ py
-    return float((px[nz] * np.log2(pxy[nz] / denom[nz])).sum())
+    expected = px @ py
+    return float((pxy[nz] * np.log2(pxy[nz] / expected[nz])).sum())
 
 
 def quality_metrics(fused: np.ndarray, ct: np.ndarray, mri: np.ndarray) -> dict:
