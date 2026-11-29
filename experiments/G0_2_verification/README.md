@@ -18,6 +18,7 @@ The aggregate arithmetic and response-map agreement are recorded in `averaging_a
 - `recomputed/matched_filter_scores.csv`, `matched_filter_summary.csv`, `matched_filter_stratified.csv`, and `matched_filter_roc.png`: observer outputs and figure.
 - `recomputed/global_metric_vs_local_detection.csv`: exploratory association of global metrics with per-trial present-minus-absent matched-filter scores.
 - `G0_2_scientific_report.md`: consolidated findings, limitations, numerical results, and gate recommendation.
+- `case_manifest.csv` and `audit_case_manifest.py`: 184-pair file inventory with case and slice IDs intentionally unresolved.
 - `conventional_metrics.csv`: schema/status; per-output rows require source/fused arrays.
 - `observer_results.csv`: schema/status; AUC summaries supplied by the user are recorded separately from unavailable score-level analyses.
 - `dataset_independence.md`: filename/split evidence and limits.
